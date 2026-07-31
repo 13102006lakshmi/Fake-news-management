@@ -1,0 +1,55 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import PassiveAggressiveClassifier
+from sklearn.metrics import accuracy_score
+
+# Load dataset
+# Download 'news.csv' and place it in the same folder
+data = pd.read_csv("news.csv")
+
+# Display first 5 rows
+print(data.head())
+
+# Labels (FAKE or REAL)
+labels = data["label"]
+
+# Split dataset
+x_train, x_test, y_train, y_test = train_test_split(
+    data["text"],
+    labels,
+    test_size=0.2,
+    random_state=42
+)
+
+# Convert text into numerical features
+vectorizer = TfidfVectorizer(stop_words='english', max_df=0.7)
+
+tfidf_train = vectorizer.fit_transform(x_train)
+tfidf_test = vectorizer.transform(x_test)
+
+# Train the model
+model = PassiveAggressiveClassifier(max_iter=50)
+model.fit(tfidf_train, y_train)
+
+# Predict
+prediction = model.predict(tfidf_test)
+
+# Accuracy
+score = accuracy_score(y_test, prediction)
+
+print("\nAccuracy:", round(score * 100, 2), "%")
+
+# User Input
+print("\n----- Fake News Checker -----")
+news = input("Enter a news sentence:\n")
+
+news_vector = vectorizer.transform([news])
+result = model.predict(news_vector)
+
+print("\nPrediction:", result[0])
+
+if result[0] == "FAKE":
+    print("⚠ This news is likely FAKE.")
+else:
+    print("✅ This news is likely REAL.")
